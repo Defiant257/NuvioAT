@@ -1,0 +1,32 @@
+name: Nuvio AT preview
+on:
+  push:
+    branches: [family-edition]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Configure preview
+        run: |
+          printf 'DOVI_NATIVE_ENABLED=false\nDOVI_EXTRACTOR_HOOK_READY=false\nDOVI_ENABLE_REAL_LINK=false\nAML_FEL_NATIVE_ENABLED=false\n' > local.dev.properties
+          chmod +x gradlew
+      - name: Build debug APK
+        run: ./gradlew :app:assembleFullDebug -ParcBuiltInUsenet=false --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NuvioAT-preview
+          path: app/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: error
